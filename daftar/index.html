@@ -149,6 +149,19 @@ label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
 .chip[aria-pressed=true]{background:var(--top);color:#efe9df;border-color:var(--top)}
 .acts.stick{position:sticky;bottom:calc(-22px - env(safe-area-inset-bottom));background:var(--panel);margin:18px -18px calc(-22px - env(safe-area-inset-bottom));padding:12px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .mb{display:none}
+.kh{margin-bottom:22px}.khh{padding:14px 16px;margin-bottom:10px;border-inline-start:4px solid var(--acc)}
+.khh .h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.khh .h b{font-size:19px}.khh .h .num{margin-inline-start:auto;font-size:21px}
+.khh .m{font-size:14px;color:var(--mute);display:flex;gap:4px 14px;flex-wrap:wrap;margin-top:4px}.khh .m b{color:var(--ink);font-variant-numeric:tabular-nums}
+.pl{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}.pl h4{margin:0 0 4px;font-size:13px;color:var(--mute);font-weight:600}
+.pli{display:flex;gap:10px;align-items:baseline;width:100%;background:none;border:0;padding:7px 0;border-bottom:1px dashed var(--line);cursor:pointer;text-align:start;font-size:14px}
+.pli:last-of-type{border-bottom:0}.pli .num{margin-inline-start:auto}.pli span:nth-child(2){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ks3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:12px}
+.ks3 div{background:var(--panel);padding:10px 12px;font-size:13px;color:var(--mute)}.ks3 b{display:block;font-size:clamp(16px,4.5vw,22px);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ev{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer;background:none;border-inline:0;border-top:0;width:100%;text-align:start}
+.ev .d{grid-row:span 2}.ev .t{font-weight:600}.ev .a{direction:ltr;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.ev .s{font-size:13px;color:var(--mute);grid-column:2/4;display:flex;justify-content:space-between;gap:8px}
+.ev.pay .a{color:var(--acc)}.ev.add .a{color:var(--pos)}
+.cr2{display:block!important}.cr2 div:first-child{font-weight:600}.cr2 .sub{white-space:normal!important}
+.ldsec{margin:16px 0 6px;font-size:15px;font-weight:700}
 details.qty{margin-top:10px;border:1px dashed var(--line);border-radius:10px;padding:2px 12px}details.qty summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-size:14px;font-weight:600;color:var(--mute)}
 .row3{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px;padding-bottom:10px}
 #dpBox{margin-top:4px;padding:10px 12px;border-radius:10px;background:var(--accs)}#dpBox label{margin-top:0}
@@ -303,6 +316,7 @@ details.qty{margin-top:10px;border:1px dashed var(--line);border-radius:10px;pad
     <label for="mzN">ملاحظة (مثلاً: الطابق الأرضي)</label><input class="f" id="mzN">
     <div class="acts"><button class="btn pri" type="submit">سجّل الذرعة</button><button class="btn" type="button" data-close>إغلاق</button></div>
     <ul class="plist" id="mzList"></ul></form></div>
+<div class="sheet" id="ledS" role="dialog" aria-modal="true" aria-labelledby="ldT"><div class="pane" style="width:min(720px,100%)"><div class="shead"><h3 id="ldT">سجل الخلفة</h3><button type="button" class="xbtn" data-close aria-label="إغلاق">×</button></div><div id="ldBody"></div></div></div>
 <div class="sheet" id="askS" role="alertdialog" aria-modal="true" aria-labelledby="askT">
   <div class="pane"><h3 id="askT"></h3><p id="askM" class="hint" style="font-size:15px"></p>
   <div class="acts"><button class="btn pri" id="askOk">تمام</button><button class="btn" id="askNo">إلغاء</button></div></div>
@@ -451,20 +465,48 @@ const conPaid=c=>sumA(conPays(c));
 const measQ=c=>(c.meas||[]).reduce((s,m)=>s+(+m.q||0),0);
 const earned=c=>c.basis==='rate'?Math.round(measQ(c)*(+c.rate||0)):(+c.amount||0);
 const cu=c=>c.cunit||'م2';
-function vCon(){
-  const cs=recs.filter(r=>r.type==='con'&&match(r)).sort(byDate);
-  const top=`<div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap"><button class="btn pri" data-act="newcon">+ عقد خلفة جديد</button></div>`;
-  if(!cs.length)return top+'<div class="card empty">ماكو عقود بعد. سجّل عقد الخلفة، قطعي أو بالمتر، وصوّر ورقة العقد. التطبيق يحسب المستحق من الذرعة ويطرح اللي انصرفله.</div>';
-  return top+`<div class="grid2">${cs.map(c=>{const rate=c.basis==='rate',a=earned(c),p=conPaid(c),left=a-p,late=left>0&&c.due&&c.due<today(),u=cu(c),mq=measQ(c);
-  return `<div class="card" style="padding:14px 16px"><div class="debt" style="padding:0;border:0"><div class="h"><b>${esc(c.to||'خلفة')}</b><span class="tag">${esc(c.item||'عقد')}</span><span class="tag">${rate?'بالمتر':'قطعي'}</span><span class="num">${fmt(left>0?left:0)}</span></div>
-  <div class="sub" style="margin-top:2px">${rate?`السعر <b>${fmt(c.rate)}</b> لكل ${esc(u)} · المذروع <b>${fmtQ(mq)}</b> ${esc(u)}${c.est?` من ${fmtQ(c.est)} تقديري`:''}`:`قيمة العقد <b>${fmt(c.amount)}</b>`}</div>
+const kName=c=>c.to||'خلفة بدون اسم';
+const kPays=n=>recs.filter(r=>r.type==='exp'&&r.to&&r.to===n).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.at||0)-(b.at||0));
+function khilfas(){const m=new Map();
+  recs.filter(r=>r.type==='con'&&match(r)).forEach(c=>{const k=kName(c);if(!m.has(k))m.set(k,{n:k,cons:[],due:0});const o=m.get(k);o.cons.push(c);o.due+=earned(c)});
+  for(const o of m.values()){const ps=kPays(o.n);o.paid=sumA(ps);o.np=ps.length;o.last=ps.length?ps[ps.length-1].date:'';o.cons.sort(byDate)}
+  return[...m.values()].sort((a,b)=>(b.due-b.paid)-(a.due-a.paid))}
+function conCard(c){const rate=c.basis==='rate',a=earned(c),p=conPaid(c),left=a-p,late=left>0&&c.due&&c.due<today(),u=cu(c),mq=measQ(c),ps=conPays(c);
+  return `<div class="card" style="padding:14px 16px"><div class="debt" style="padding:0;border:0"><div class="h"><b>${esc(c.item||'عقد')}</b><span class="tag">${rate?'بالمتر':'قطعي'}</span>${c.project?`<span class="tag">${esc(c.project)}</span>`:''}<span class="num">${fmt(left>0?left:0)}</span></div>
+  <div class="sub" style="margin-top:2px">${rate?`السعر <b>${fmt(c.rate)}</b> لكل ${esc(u)} · المذروع <b>${fmtQ(mq)}</b> ${esc(u)}${c.est?` من ${fmtQ(c.est)} تقديري`:''}`:`قيمة العقد <b>${fmt(c.amount)}</b>`} · تاريخ العقد ${dd(c.date)}</div>
   <div class="meter"><i style="width:${a?Math.min(100,p/a*100).toFixed(1):(p?100:0)}%;${left<0?'background:var(--acc)':''}"></i></div>
-  <div class="m"><span>${rate?'المستحق حسب الذرعة':'المستحق'} <b style="color:var(--ink)">${fmt(a)}</b></span><span>انصرفله <b style="color:var(--ink)">${fmt(p)}</b></span><span ${left<0?'class="late"':''}>${left<0?'دافعين زايد (سلفة عليه) '+fmt(-left):'باقي إله '+fmt(left)}</span><span>${conPays(c).length} دفعة</span>${c.due?`<span class="${late?'late':''}">الإنجاز ${dd(c.due)}${late?' · متأخر':''}</span>`:''}${c.project?`<span>${esc(c.project)}</span>`:''}</div></div>
+  <div class="m"><span>${rate?'المستحق حسب الذرعة':'المستحق'} <b style="color:var(--ink)">${fmt(a)}</b></span><span>انصرفله <b style="color:var(--ink)">${fmt(p)}</b></span><span ${left<0?'class="late"':''}>${left<0?'دافعين زايد '+fmt(-left):'باقي إله '+fmt(left)}</span>${c.due?`<span class="${late?'late':''}">الإنجاز ${dd(c.due)}${late?' · متأخر':''}</span>`:''}</div></div>
+  <div class="pl"><h4>${ps.length?`الدفعات (${ps.length})`:'ما اكو دفعات على هذا العقد بعد'}</h4>${ps.slice(-3).reverse().map(r=>`<button class="pli" data-id="${esc(r.id)}"><span class="d">${dd(r.date)}</span><span>${esc(r.item||'دفعة')}${r.method&&r.method!=='نقد'?' · '+esc(r.method):''}</span><span class="num">${fmt(r.amount)}</span></button>`).join('')}${ps.length>3?`<button class="btn mini" data-act="led" data-n="${esc(kName(c))}" style="margin-top:6px">كل الدفعات (${ps.length})</button>`:''}</div>
   ${(c.photos||[]).length?`<div class="strip">${c.photos.map(id=>`<img alt="صورة العقد" data-ph="${esc(id)}" data-rec="${esc(c.id)}">`).join('')}</div>`:'<p class="sub" style="margin:10px 0 0">ما اكو صورة للعقد. اضغط «تعديل» وصوّره.</p>'}
   ${c.note?`<p class="sub" style="margin:8px 0 0">${esc(c.note)}</p>`:''}
-  <div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap">${rate?`<button class="btn mini pri" data-act="meas" data-id="${esc(c.id)}">سجّل ذرعة</button>`:''}<button class="btn mini ${rate?'':'pri'}" data-act="conpay" data-id="${esc(c.id)}">سجّل دفعة</button><button class="btn mini" data-act="edit" data-id="${esc(c.id)}">تعديل</button><button class="btn mini" data-act="conpdf" data-id="${esc(c.id)}">PDF</button></div></div>`}).join('')}</div>
-  <p class="hint">العقد بالمتر: كل ما تذرع سجّل الكمية، والمستحق ينحسب (الكمية × السعر) وينطرح منه اللي انصرفله. دفعات الخلفة تنسجل كصرفيات مربوطة بالعقد، فتطلع بالصرفيات والتقارير مرة وحدة بس.</p>`;
+  <div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap">${rate?`<button class="btn mini pri" data-act="meas" data-id="${esc(c.id)}">سجّل ذرعة</button>`:''}<button class="btn mini ${rate?'':'pri'}" data-act="conpay" data-id="${esc(c.id)}">سجّل دفعة</button><button class="btn mini" data-act="edit" data-id="${esc(c.id)}">تعديل</button><button class="btn mini" data-act="conpdf" data-id="${esc(c.id)}">PDF</button></div></div>`}
+function vCon(){
+  const ks=khilfas();
+  const top=`<div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap"><button class="btn pri" data-act="newcon">+ عقد خلفة جديد</button></div>`;
+  if(!ks.length)return top+'<div class="card empty">ماكو عقود بعد. سجّل عقد الخلفة، قطعي أو بالمتر، وصوّر ورقة العقد. التطبيق يحسب المستحق من الذرعة ويطرح اللي انصرفله، ولكل خلفة يطلع سجل بكل دفعاته وتواريخها.</div>';
+  return top+ks.map(o=>{const left=o.due-o.paid;return `<section class="kh"><div class="card khh"><div class="h"><b>${esc(o.n)}</b><span class="tag">${o.cons.length} ${o.cons.length>1?'عقود':'عقد'}</span><span class="num" ${left<0?'style="color:var(--acc)"':''}>${fmt(Math.abs(left))}</span></div>
+    <div class="m"><span>المستحق <b>${fmt(o.due)}</b></span><span>انصرفله <b>${fmt(o.paid)}</b> بـ ${o.np} دفعة</span><span>${left<0?'دافعين زايد':'باقي إله'} <b>${fmt(Math.abs(left))}</b></span>${o.last?`<span>آخر دفعة <b>${dd(o.last)}</b></span>`:''}</div>
+    <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><button class="btn mini pri" data-act="led" data-n="${esc(o.n)}">سجل الخلفة والدفعات</button><button class="btn mini" data-act="kpay" data-n="${esc(o.n)}">سجّل دفعة</button><button class="btn mini" data-act="kpdf" data-n="${esc(o.n)}">كشف PDF</button></div></div>
+    <div class="grid2">${o.cons.map(conCard).join('')}</div></section>`}).join('')+
+  `<p class="hint">العقد بالمتر: كل ما تذرع سجّل الكمية، والمستحق ينحسب (الكمية × السعر) وينطرح منه اللي انصرفله. كل دفعة تنسجل كصرف مربوط بالعقد، فتطلع بالصرفيات وبسجل الخلفة مرة وحدة بس. مجموع «انصرفله» للخلفة يشمل حتى الدفعات اللي ما مربوطة بعقد.</p>`;
 }
+/* سجل الخلفة: كل الحركات بتواريخها ويا الرصيد */
+function kEvents(n){const ev=[],cons=recs.filter(r=>r.type==='con'&&kName(r)===n);
+  cons.forEach(c=>{if(c.basis==='rate')(c.meas||[]).forEach((m,i)=>ev.push({k:'meas',d:m.d,a:Math.round(m.q*c.rate),t:`ذرعة ${fmtQ(m.q)} ${cu(c)}`,s:(c.item||'')+(m.n?' · '+m.n:''),cid:c.id,at:c.at+i}));
+    else ev.push({k:'con',d:c.date,a:+c.amount||0,t:'عقد قطعي',s:(c.item||'')+(c.project?' · '+c.project:''),cid:c.id,at:c.at})});
+  kPays(n).forEach(r=>{const c=cons.find(x=>x.id===r.con);ev.push({k:'pay',d:r.date,a:+r.amount||0,t:'دفعة'+(r.method&&r.method!=='نقد'?' · '+r.method:''),s:(r.item||'')+(c?'':' · بدون عقد')+(r.req?' · طلبها '+r.req:''),rid:r.id,at:r.at})});
+  ev.sort((x,y)=>(x.d||'').localeCompare(y.d||'')||(x.at||0)-(y.at||0));let bal=0;ev.forEach(e=>{bal+=e.k==='pay'?-e.a:e.a;e.bal=bal});return ev}
+let ledN=null;
+function openLed(n){ledN=n;const o=khilfas().find(x=>x.n===n)||{n,cons:recs.filter(r=>r.type==='con'&&kName(r)===n),due:0,paid:sumA(kPays(n))};
+  if(!o.due)o.due=o.cons.reduce((s,c)=>s+earned(c),0);const left=o.due-o.paid,ev=kEvents(n);
+  $('#ldT').textContent='سجل الخلفة: '+n;
+  $('#ldBody').innerHTML=`<div class="ks3"><div>المستحق<b>${fmt(o.due)}</b></div><div>انصرفله<b>${fmt(o.paid)}</b></div><div>${left<0?'دافعين زايد':'باقي إله'}<b style="color:${left<0?'var(--acc)':'var(--pos)'}">${fmt(Math.abs(left))}</b></div></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn mini pri" data-act="kpay" data-n="${esc(n)}">سجّل دفعة</button><button class="btn mini" data-act="kpdf" data-n="${esc(n)}">كشف PDF</button></div>
+  <div class="ldsec">العقود</div>${o.cons.map(c=>{const a=earned(c),p=conPaid(c);return `<button class="pli cr2" data-act="edit" data-id="${esc(c.id)}"><div>${esc(c.item||'عقد')}${c.project?' · '+esc(c.project):''}</div><div class="sub">${c.basis==='rate'?fmt(c.rate)+' لكل '+esc(cu(c))+' · مذروع '+fmtQ(measQ(c)):'قطعي'} · المستحق ${fmt(a)} · انصرفله ${fmt(p)} · ${a-p<0?'زايد '+fmt(p-a):'باقي '+fmt(a-p)}</div></button>`}).join('')||'<p class="sub">ماكو.</p>'}
+  <div class="ldsec">الحركات بالتاريخ (${ev.length})</div>${ev.length?ev.slice().reverse().map(e=>`<button class="ev ${e.k==='pay'?'pay':'add'}" ${e.k==='pay'?`data-act="openrec" data-id="${esc(e.rid)}"`:e.k==='meas'?`data-act="meas" data-id="${esc(e.cid)}"`:`data-act="edit" data-id="${esc(e.cid)}"`}><span class="d">${dd(e.d)}</span><span class="t">${esc(e.t)}</span><span class="a">${e.k==='pay'?'−':'+'}${fmt(e.a)}</span><span class="s"><span>${esc(e.s)}</span><span>${e.bal<0?"دافعين زايد "+fmt(-e.bal):"الرصيد "+fmt(e.bal)}</span></span></button>`).join(''):'<p class="sub">ما اكو حركات بعد.</p>'}
+  <p class="hint">الموجب (+) يزيد المستحق إله: عقد قطعي أو ذرعة. السالب (−) دفعة انصرفتله. «الرصيد» شكد باقي إله بعد كل حركة.</p>`;
+  $('#ledS').classList.add('on')}
+function conPayOpen(c){const k=S.cats.find(x=>/خلف/.test(x))||S.cats[0],due=earned(c)-conPaid(c);openForm(null,'exp',false,{'#fTo':c.to||'','#fPrj':c.project||'','#fItem':'دفعة '+(c.item||'خلفة'),'#fCat':k,'#fCon':c.id,'#fAmt':due>0?fmt(due):''})}
 let measId=null;
 function openMeas(id){measId=id;const c=recs.find(x=>x.id===id);if(!c)return;const u=cu(c);
   $('#mzT').textContent='ذرعة: '+(c.to||'')+(c.item?' · '+c.item:'');
@@ -656,9 +698,9 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');
   if(b){const a=b.dataset.act;e.stopPropagation();
     if(a==='add')openForm(null,'exp');else if(a==='newdebt')openForm(null,'debt');else if(a==='done'){showDone=!showDone;render()}
-    else if(a==='pay')openPay({id:b.dataset.id},!!b.dataset.view);else if(a==='ppay')openPay({n:b.dataset.n,dir:b.dataset.dir});else if(a==='party'){const k=b.dataset.k;openParty.has(k)?openParty.delete(k):openParty.add(k);render()}else if(a==='edit')openForm(recs.find(x=>x.id===b.dataset.id));
+    else if(a==='pay')openPay({id:b.dataset.id},!!b.dataset.view);else if(a==='ppay')openPay({n:b.dataset.n,dir:b.dataset.dir});else if(a==='party'){const k=b.dataset.k;openParty.has(k)?openParty.delete(k):openParty.add(k);render()}else if(a==='edit'){close();openForm(recs.find(x=>x.id===b.dataset.id))}
     else if(a==='stmt')pdfPerson(b.dataset.person);else if(a==='prjpdf'){F.p=b.dataset.prj;render();pdfReport()}
-    else if(a==='newcon')openForm(null,'con');else if(a==='conpay'){const c=recs.find(x=>x.id===b.dataset.id);if(c){const k=S.cats.find(x=>/خلف/.test(x))||S.cats[0];const due=earned(c)-conPaid(c);openForm(null,'exp',false,{'#fTo':c.to||'','#fPrj':c.project||'','#fItem':'دفعة '+(c.item||'خلفة'),'#fCat':k,'#fCon':c.id,'#fAmt':due>0?fmt(due):''})}}else if(a==='conpdf')pdfCon(b.dataset.id);else if(a==='meas')openMeas(b.dataset.id);else if(a==='cam'){openForm(null,'exp');$('#fCam').click()}
+    else if(a==='newcon')openForm(null,'con');else if(a==='led'){close();openLed(b.dataset.n)}else if(a==='kpdf'){close();pdfKhilfa(b.dataset.n)}else if(a==='openrec'){const r=recs.find(x=>x.id===b.dataset.id);close();if(r)openForm(r)}else if(a==='kpay'){const cs=recs.filter(r=>r.type==='con'&&kName(r)===b.dataset.n),op=cs.filter(c=>earned(c)-conPaid(c)>0),c=op.length===1?op[0]:cs.length===1?cs[0]:null;close();if(c)conPayOpen(c);else{const k=S.cats.find(x=>/خلف/.test(x))||S.cats[0];openForm(null,'exp',false,{'#fTo':b.dataset.n,'#fCat':k});toast('اختار العقد من «دفعة على عقد خلفة؟»')}}else if(a==='conpay'){const c=recs.find(x=>x.id===b.dataset.id);if(c){const k=S.cats.find(x=>/خلف/.test(x))||S.cats[0];const due=earned(c)-conPaid(c);openForm(null,'exp',false,{'#fTo':c.to||'','#fPrj':c.project||'','#fItem':'دفعة '+(c.item||'خلفة'),'#fCat':k,'#fCon':c.id,'#fAmt':due>0?fmt(due):''})}}else if(a==='conpdf')pdfCon(b.dataset.id);else if(a==='meas'){close();openMeas(b.dataset.id)}else if(a==='edit'&&$('#ledS').classList.contains('on')){close();openForm(recs.find(x=>x.id===b.dataset.id))}else if(a==='cam'){openForm(null,'exp');$('#fCam').click()}
     else if(a==='hideinst'){S.hideInst=true;await saveS();render()}
     else if(a==='install')install();else if(a==='howinst'){tab='set';render()}
     else if(a==='backup')backup();else if(a==='restore')$('#restoreIn').click();
@@ -668,7 +710,7 @@ document.addEventListener('click',async e=>{
   if(!e.target.closest('#view'))return;
   const im=e.target.closest('img[data-rec]');if(im){if(im.src)view(im.src,im.dataset.rec);return}
   const gi=e.target.closest('[data-gal]');if(gi){const im2=gi.querySelector('img');if(im2.src)view(im2.src,gi.dataset.gal);return}
-  const tr=e.target.closest('tr[data-id],.li[data-id]');if(tr){openForm(recs.find(x=>x.id===tr.dataset.id));return}
+  const tr=e.target.closest('tr[data-id],.li[data-id],.pli[data-id]:not([data-act])');if(tr){openForm(recs.find(x=>x.id===tr.dataset.id));return}
   const pp=e.target.closest('tr[data-person],.li[data-person]');if(pp){F.q=pp.dataset.person;$('#q').value=F.q;tab='exp';render()}
 });
 document.addEventListener('change',async e=>{if(e.target.id==='sName'){S.name=e.target.value.trim();await saveS();toast('انحفظ الاسم')}});
@@ -757,7 +799,7 @@ function pdfPerson(n){
   mv.sort((a,b)=>(a.d||'').localeCompare(b.d||''));
   const ds=recs.filter(r=>isDebt(r)&&r.to===n&&(!F.p||r.project===F.p));
   const s=k=>mv.filter(m=>m.k===k).reduce((x,m)=>x+m.a,0);
-  let h=hdr('كشف حساب: '+esc(n),'كل الفترة'+(F.p?' · المشروع: '+esc(F.p):''));
+  let h=hdr('كشف حساب '+esc(n),'كل الفترة'+(F.p?' · المشروع: '+esc(F.p):''));
   const dw=ds.filter(r=>dirOf(r)==='owe'),dd2=ds.filter(r=>dirOf(r)==='owed');
   h+=`<div class="ks keep"><div>انصرفله<b>${fmt(s('to'))}</b></div><div>طلب صرف<b>${fmt(s('req'))}</b></div><div>دين علينا إله<b>${fmt(sumA(dw))}</b>دفعنا ${fmt(sumA(dw)-sumR(dw))} · <span style="color:#b8321b">باقي ${fmt(sumR(dw))}</span></div><div>دين إلنا عنده<b>${fmt(sumA(dd2))}</b>استلمنا ${fmt(sumA(dd2)-sumR(dd2))} · <span style="color:#2d6a4d">باقي ${fmt(sumR(dd2))}</span></div></div>`;
   h+='<h2>الحركات</h2>'+(mv.length?T(['التاريخ','الحركة','البيان','المشروع','المبلغ'],mv.map(m=>`<tr><td>${dd(m.d)}</td><td>${m.t}</td><td>${esc(m.b)}</td><td>${esc(m.p)}</td><td class="n">${fmt(m.a)}</td></tr>`)):'<p>ماكو حركات.</p>');
@@ -766,7 +808,7 @@ function pdfPerson(n){
 
 async function pdfCon(id){
   const c=recs.find(x=>x.id===id);if(!c)return;const ps=conPays(c),a=earned(c),p=sumA(ps),rt=c.basis==='rate';
-  let h=hdr('عقد خلفة: '+esc(c.to||''),esc(c.item||'')+(c.project?' · المشروع: '+esc(c.project):''));
+  let h=hdr('عقد خلفة '+esc(c.to||''),esc(c.item||'')+(c.project?' · المشروع: '+esc(c.project):''));
   if(rt)h+=`<p><b>بالمتر:</b> ${fmt(c.rate)} دينار لكل ${esc(cu(c))} · المذروع ${fmtQ(measQ(c))} ${esc(cu(c))}${c.est?' من '+fmtQ(c.est)+' تقديري':''}</p>`;
   h+=`<div class="ks keep"><div>${rt?'المستحق حسب الذرعة':'قيمة العقد'}<b>${fmt(a)}</b></div><div>انصرفله<b>${fmt(p)}</b></div><div>${a-p<0?'زايد على العقد':'الباقي'}<b style="color:#b8321b">${fmt(Math.abs(a-p))}</b></div><div>تاريخ العقد<b>${dd(c.date)}</b>${c.due?'الإنجاز '+dd(c.due):''}</div></div>`;
   if(c.note)h+=`<p>${esc(c.note)}</p>`;
@@ -776,6 +818,12 @@ async function pdfCon(id){
   if(urls.length)h+='<h2 style="page-break-before:always">صور العقد</h2>'+urls.map(u=>`<div class="ph keep"><img src="${u}"></div>`).join('');
   makePdf(h,fname('عقد-'+(c.to||'خلفة'),'pdf'));
 }
+function pdfKhilfa(n){const cons=recs.filter(r=>r.type==='con'&&kName(r)===n),ev=kEvents(n),due=cons.reduce((s,c)=>s+earned(c),0),pd=sumA(kPays(n)),left=due-pd;
+  let h=hdr('سجل الخلفة '+esc(n),cons.length+' عقد · كل الفترة');
+  h+=`<div class="ks keep"><div>المستحق<b>${fmt(due)}</b></div><div>انصرفله<b>${fmt(pd)}</b></div><div>${left<0?'دافعين زايد':'باقي إله'}<b style="color:#b8321b">${fmt(Math.abs(left))}</b></div><div>عدد الدفعات<b>${kPays(n).length}</b></div></div>`;
+  h+='<h2>العقود</h2>'+T(['نوع الشغل','المشروع','المحاسبة','المستحق','انصرفله','الباقي'],cons.map(c=>`<tr><td>${esc(c.item)}</td><td>${esc(c.project)}</td><td>${c.basis==='rate'?fmt(c.rate)+' لكل '+esc(cu(c))+' · مذروع '+fmtQ(measQ(c)):'قطعي'}</td><td class="n">${fmt(earned(c))}</td><td class="n">${fmt(conPaid(c))}</td><td class="n">${fmt(earned(c)-conPaid(c))}</td></tr>`));
+  h+='<h2>الحركات بالتاريخ</h2>'+(ev.length?T(['التاريخ','الحركة','البيان','إله (+)','انصرفله (−)','الرصيد'],ev.map(e=>`<tr><td>${dd(e.d)}</td><td>${esc(e.t)}</td><td>${esc(e.s)}</td><td class="n">${e.k==='pay'?'':fmt(e.a)}</td><td class="n">${e.k==='pay'?fmt(e.a):''}</td><td class="n">${fmt(e.bal)}</td></tr>`),`<tr><td colspan="3">المجموع</td><td class="n">${fmt(due)}</td><td class="n">${fmt(pd)}</td><td class="n">${fmt(left)}</td></tr>`):'<p>ماكو حركات.</p>');
+  makePdf(h,fname('سجل-'+n,'pdf'))}
 $('#pdfBtn').addEventListener('click',()=>{close();if(tab==='con'){const cs=recs.filter(r=>r.type==='con'&&match(r));if(cs.length===1)return pdfCon(cs[0].id)}pdfReport()});
 
 /* ---------- النسخ الاحتياطي ---------- */
